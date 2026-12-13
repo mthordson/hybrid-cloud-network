@@ -47,3 +47,43 @@ resource "aws_ec2_transit_gateway" "this" {
     Name = "hcn-tgw"
   }
 }
+
+resource "aws_ec2_transit_gateway_vpc_attachment" "prod" {
+  transit_gateway_id = aws_ec2_transit_gateway.this.id
+  vpc_id             = module.prod_vpc.vpc_id
+  subnet_ids         = module.prod_vpc.tgw_subnet_ids
+
+  transit_gateway_default_route_table_association = false
+  transit_gateway_default_route_table_propagation = false
+
+  tags = {
+    Name = "prod-tgw-attachment"
+  }
+}
+
+resource "aws_ec2_transit_gateway_vpc_attachment" "dev" {
+  transit_gateway_id = aws_ec2_transit_gateway.this.id
+  vpc_id             = module.dev_vpc.vpc_id
+  subnet_ids         = module.dev_vpc.tgw_subnet_ids
+
+  transit_gateway_default_route_table_association = false
+  transit_gateway_default_route_table_propagation = false
+
+  tags = {
+    Name = "dev-tgw-attachment"
+  }
+}
+
+
+resource "aws_ec2_transit_gateway_vpc_attachment" "shared" {
+  transit_gateway_id = aws_ec2_transit_gateway.this.id
+  vpc_id             = module.shared_vpc.vpc_id
+  subnet_ids         = module.shared_vpc.tgw_subnet_ids
+
+  transit_gateway_default_route_table_association = false
+  transit_gateway_default_route_table_propagation = false
+
+  tags = {
+    Name = "shared-tgw-attachment"
+  }
+}
