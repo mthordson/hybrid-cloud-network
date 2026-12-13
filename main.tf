@@ -37,3 +37,13 @@ module "shared_vpc" {
   tgw_subnet_a_cidr = "10.10.110.0/28"
   tgw_subnet_b_cidr = "10.10.120.0/28"
 }
+
+resource "aws_ec2_transit_gateway" "this" {
+  default_route_table_association = "disable"
+  amazon_side_asn                 = 64512
+  default_route_table_propagation = "disable"
+
+  tags = {
+    Name = "hcn-tgw"
+  }
+}
