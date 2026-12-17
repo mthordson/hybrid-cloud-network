@@ -133,3 +133,27 @@ resource "aws_ec2_transit_gateway_route_table_propagation" "dev_to_shared" {
   transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.dev.id
   transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.shared.id
 }
+
+resource "aws_route" "prod_to_tgw" {
+  route_table_id         = module.prod_vpc.workload_route_table_id
+  destination_cidr_block = "0.0.0.0/0"
+  transit_gateway_id     = aws_ec2_transit_gateway.this.id
+
+  depends_on = [aws_ec2_transit_gateway_vpc_attachment.prod]
+}
+
+resource "aws_route" "dev_to_tgw" {
+  route_table_id         = module.dev_vpc.workload_route_table_id
+  destination_cidr_block = "0.0.0.0/0"
+  transit_gateway_id     = aws_ec2_transit_gateway.this.id
+
+  depends_on = [aws_ec2_transit_gateway_vpc_attachment.dev]
+}
+
+resource "aws_route" "shared_to_tgw" {
+  route_table_id         = module.shared_vpc.workload_route_table_id
+  destination_cidr_block = "0.0.0.0/0"
+  transit_gateway_id     = aws_ec2_transit_gateway.this.id
+
+  depends_on = [aws_ec2_transit_gateway_vpc_attachment.shared]
+}
