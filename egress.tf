@@ -140,3 +140,49 @@ resource "aws_route_table_association" "egress_tgw_b" {
   subnet_id      = aws_subnet.egress_tgw_b.id
   route_table_id = aws_route_table.egress_tgw.id
 }
+
+resource "aws_ec2_transit_gateway_route_table" "egress" {
+  transit_gateway_id = aws_ec2_transit_gateway.this.id
+
+  tags = {
+    Name = "egress-rt"
+  }
+}
+
+resource "aws_ec2_transit_gateway_route_table_association" "egress" {
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.egress.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.egress.id
+}
+
+resource "aws_ec2_transit_gateway_route_table_propagation" "prod_to_egress" {
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.prod.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.egress.id
+}
+
+resource "aws_ec2_transit_gateway_route_table_propagation" "dev_to_egress" {
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.dev.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.egress.id
+}
+
+resource "aws_ec2_transit_gateway_route_table_propagation" "shared_to_egress" {
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.shared.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.egress.id
+}
+
+resource "aws_ec2_transit_gateway_route" "spokes_default" {
+  destination_cidr_block         = "0.0.0.0/0"
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.egress.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.spokes.id
+}
+
+resource "aws_ec2_transit_gateway_route" "shared_default" {
+  destination_cidr_block         = "0.0.0.0/0"
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.egress.id
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.shared.id
+}
+
+resource "aws_ec2_transit_gateway_route" "spokes_blackhole" {
+  destination_cidr_block         = "10.0.0.0/8"
+  blackhole                      = true
+  transit_gateway_route_table_id = aws_ec2_transit_gateway_route_table.spokes.id
+}
