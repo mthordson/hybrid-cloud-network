@@ -18,3 +18,8 @@ output "workload_route_table_id" {
   description = "ID of the workload route table"
   value       = aws_route_table.workload.id
 }
+
+output "workload_subnet_a_id" {
+  description = "Workload subnet ID in AZ-A (for test instances)"
+  value       = aws_subnet.workload_a.id
+}
