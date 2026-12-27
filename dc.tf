@@ -116,16 +116,13 @@ resource "aws_instance" "dc_router" {
   iam_instance_profile   = aws_iam_instance_profile.test_ssm.name
   source_dest_check      = false
 
-  user_data = <<-EOF
-    #!/bin/bash
-    until curl -s --max-time 5 https://archive.ubuntu.com > /dev/null; do sleep 5; done
-    apt-get update -y
-    DEBIAN_FRONTEND=noninteractive apt-get install -y strongswan frr
-    echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-router.conf
-    sysctl -p /etc/sysctl.d/99-router.conf
-    sed -i 's/^bgpd=no/bgpd=yes/' /etc/frr/daemons
-    systemctl restart frr
-  EOF
+  user_data = replace(templatefile("${path.module}/router/user_data.sh.tftpl", {
+    router_eip  = aws_eip.dc_router.public_ip
+    tunnel1_ip  = aws_vpn_connection.dc.tunnel1_address
+    tunnel2_ip  = aws_vpn_connection.dc.tunnel2_address
+    tunnel1_psk = aws_vpn_connection.dc.tunnel1_preshared_key
+    tunnel2_psk = aws_vpn_connection.dc.tunnel2_preshared_key
+  }), "\r", "")
 
   user_data_replace_on_change = true
 
@@ -135,14 +132,18 @@ resource "aws_instance" "dc_router" {
 }
 
 resource "aws_eip" "dc_router" {
-  domain   = "vpc"
-  instance = aws_instance.dc_router.id
+  domain = "vpc"
 
   depends_on = [aws_internet_gateway.dc]
 
   tags = {
     Name = "dc-router-eip"
   }
+}
+
+resource "aws_eip_association" "dc_router" {
+  instance_id   = aws_instance.dc_router.id
+  allocation_id = aws_eip.dc_router.id
 }
 
 resource "aws_route_table" "dc_private" {
